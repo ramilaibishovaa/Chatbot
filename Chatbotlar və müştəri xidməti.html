@@ -1,0 +1,471 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Chatbotlar və müştəri xidməti</title>
+<meta name="claude:search" content="Azərbaycan dilində tək səhifəlik sayt: müştəri xidmətlərində chatbotların rolu (UNEC, Layihə IV). Canlı söhbət ssenarisi qayda əsaslı chatbotla işləyir, NLU və dialoq meneceri mərhələləri animasiya ilə göstərilir, operatora ötürmə, cavab müddəti və məmnuniyyət qrafikləri, chatbot növləri, tarixçə, Azərbaycan dilinin çətinlikləri, TF-IDF, Naive Bayes və RAG. Bütün rəqəmlər simulyasiyadır. Customer service chatbot interactive demo.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400..700&display=swap">
+<style>
+/* Layout: sticky pill nav, one column of sections; hero + live chat demo with a pipeline panel beside it, then charts, cards, timeline. Cool paper ground, electric-blue bot, orange for the human operator. */
+:root{--bg:#F3F5FA;--surface:#FFFFFF;--ink:#0E1A33;--mut:#55627F;--line:#D9DFEC;--acc:#2450FF;--acc-ink:#FFFFFF;--soft-acc:#E6ECFF;--op:#C2410C;--soft-op:#FFEDE3;--ok:#0B8A5F;--soft-ok:#DDF5EA;--code:#0E1A33;--code-ink:#DCE5FF;
+--sans:'Inter',system-ui,Arial,sans-serif;--mono:'JetBrains Mono',ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A1021;--surface:#121B33;--ink:#E8EEFF;--mut:#A2AFD0;--line:#27345C;--acc:#7C9BFF;--acc-ink:#0A1021;--soft-acc:#1B2A5C;--op:#FF9A66;--soft-op:#3A2216;--ok:#4FD9A5;--soft-ok:#12372D;--code:#070B17;--code-ink:#DCE5FF;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0A1021;--surface:#121B33;--ink:#E8EEFF;--mut:#A2AFD0;--line:#27345C;--acc:#7C9BFF;--acc-ink:#0A1021;--soft-acc:#1B2A5C;--op:#FF9A66;--soft-op:#3A2216;--ok:#4FD9A5;--soft-ok:#12372D;--code:#070B17;--code-ink:#DCE5FF;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:18px;line-height:1.6;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.wrap{max-width:1120px;margin:0 auto}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:0 max(16px,env(safe-area-inset-left,0px))}
+nav .wrap{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:10px 0;scrollbar-width:none}
+nav b{font-family:var(--mono);color:var(--acc);margin-right:10px;white-space:nowrap;font-size:15px}
+nav a{font-family:var(--mono);font-size:14px;color:var(--mut);text-decoration:none;padding:6px 12px;border-radius:999px;white-space:nowrap}
+nav a:hover,nav a:focus-visible{background:var(--acc);color:var(--acc-ink);outline:none}
+section{padding-block:72px;border-top:1px solid var(--line)}
+.hero{border-top:none;padding-block:64px 64px}
+.eyebrow{font-family:var(--mono);font-size:14px;font-weight:700;letter-spacing:.14em;color:var(--acc);margin:0 0 14px;text-transform:uppercase}
+h1{font-size:clamp(36px,6vw,68px);line-height:1.05;letter-spacing:-.03em;font-weight:800;margin:0 0 22px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--acc)}
+h2{font-size:clamp(28px,4vw,44px);line-height:1.12;letter-spacing:-.02em;font-weight:800;margin:0 0 18px;text-wrap:balance}
+h3{font-size:21px;line-height:1.25;margin:0 0 8px;font-weight:700}
+p{margin:0 0 14px;max-width:68ch}
+.lead{font-size:clamp(18px,2.1vw,21px);color:var(--mut);max-width:62ch}
+.small{font-size:15px;color:var(--mut)}
+.mono{font-family:var(--mono)}
+.hero-grid{display:grid;gap:40px;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center}
+@media (max-width:860px){.hero-grid{grid-template-columns:1fr}}
+.who{margin-top:26px;font-size:16px;color:var(--mut)}
+.who b{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
+.chip{font-family:var(--mono);font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px}
+.chip.a{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;min-width:0}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-top:28px}
+.tag{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--acc);margin:0 0 8px}
+.tag.o{color:var(--op)}.tag.g{color:var(--ok)}
+.card p:last-child{margin-bottom:0}
+.note{border-left:4px solid var(--op);background:var(--surface);padding:14px 18px;border-radius:0 12px 12px 0;margin-top:24px;font-size:16px}
+.note p{margin:0}
+.btn{font:600 14px var(--mono);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer}
+.btn:hover{border-color:var(--acc)}
+.btn[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+
+/* hero bubbles */
+.hb{display:flex;flex-direction:column;gap:12px;padding:22px;background:var(--surface);border:1px solid var(--line);border-radius:22px}
+.bub{max-width:86%;padding:11px 15px;border-radius:16px;font-size:16px;line-height:1.45;animation:up .6s ease both;animation-delay:var(--d,0s)}
+.bub.u{align-self:flex-end;background:var(--acc);color:var(--acc-ink);border-bottom-right-radius:4px}
+.bub.b{align-self:flex-start;background:var(--soft-acc);border-bottom-left-radius:4px}
+.bub.o{align-self:flex-start;background:var(--soft-op);color:var(--op);font-weight:600;border-bottom-left-radius:4px}
+@keyframes up{from{transform:translateY(14px)}to{transform:none}}
+
+/* queue sim */
+.two{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));margin-top:26px;align-items:start}
+.dots{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;margin:14px 0 8px}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--op);transition:background .5s;transition-delay:var(--d,0s)}
+.dots i.bot{background:var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mut)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--op)}
+.legend span.b::before{background:var(--acc)}
+.meter{margin-top:18px}
+.meter .row{display:flex;justify-content:space-between;font-size:15px;gap:12px}
+.meter .row b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.track{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}
+.track i{display:block;height:100%;border-radius:99px;background:var(--acc);transition:width .9s ease}
+
+/* live chat */
+.live{display:grid;gap:22px;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);margin-top:28px;align-items:start}
+@media (max-width:860px){.live{grid-template-columns:1fr}}
+.win{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.win header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:700;font-size:16px}
+.win header i{width:10px;height:10px;border-radius:50%;background:var(--ok)}
+.win header small{margin-left:auto;font:500 12px var(--mono);color:var(--mut)}
+.chat{display:flex;flex-direction:column;gap:10px;height:360px;overflow-y:auto;padding:16px}
+.msg{max-width:84%;padding:10px 14px;border-radius:16px;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+.msg.new{animation:up .35s ease both}
+.msg.u{align-self:flex-end;background:var(--acc);color:var(--acc-ink);border-bottom-right-radius:4px}
+.msg.b{align-self:flex-start;background:var(--soft-acc);border-bottom-left-radius:4px}
+.sys{align-self:center;font:600 13px var(--mono);color:var(--op);background:var(--soft-op);border-radius:999px;padding:5px 14px}
+.typing{align-self:flex-start;background:var(--soft-acc);border-radius:16px;padding:12px 16px;display:flex;gap:5px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:bl 1s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bl{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-4px);opacity:1}}
+.try{padding:12px 16px 16px;border-top:1px solid var(--line)}
+.try form{display:flex;gap:8px}
+.try input{flex:1;min-width:0;font:16px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:10px 16px}
+.try .btn.send{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sugg .btn{font-size:13px;padding:6px 12px}
+.pipe{display:flex;flex-direction:column;gap:10px}
+.st{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:14px 16px;transition:border-color .3s,background .3s,transform .3s}
+.st b{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.05em;color:var(--mut)}
+.st span{display:block;font-size:15px;min-height:1.5em}
+.st.on{border-color:var(--acc);background:var(--soft-acc);transform:translateX(6px)}
+.st.on b{color:var(--acc)}
+.st.op.on{border-color:var(--op);background:var(--soft-op)}
+.st.op.on b{color:var(--op)}
+.arrow{align-self:center;color:var(--mut);font:14px var(--mono);line-height:1}
+
+/* charts */
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 18px 12px;min-width:0}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .ro{font:600 14px var(--mono);min-height:1.5em;color:var(--ink);font-variant-numeric:tabular-nums}
+.ax{stroke:var(--line);stroke-width:1}
+.tx{font:12px var(--mono);fill:var(--mut)}
+.ln-b{fill:none;stroke:var(--mut);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.ln-a{fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.draw .ln-a,.draw .ln-b{stroke-dasharray:1;stroke-dashoffset:1;animation:dr 1.6s ease forwards}
+.draw .ln-a{animation-delay:.5s}
+@keyframes dr{to{stroke-dashoffset:0}}
+.pt{fill:var(--surface);stroke:var(--acc);stroke-width:2.5}
+.pt.b{stroke:var(--mut)}
+.hit{fill:transparent;cursor:crosshair}
+.big{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin-top:28px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
+.stat b{display:block;font-size:clamp(34px,4.6vw,48px);line-height:1.05;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat span{font-size:15px;color:var(--mut)}
+
+/* types, timeline, apps */
+.meterdots{display:flex;gap:6px;margin:4px 0 10px}
+.meterdots i{width:26px;height:8px;border-radius:99px;background:var(--line)}
+.meterdots i.f{background:var(--acc)}
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:28px;position:relative}
+.ev{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;transform:translateY(14px);transition:transform .6s ease;transition-delay:var(--d,0s)}
+.ev.in{transform:none}
+.ev .y{font:800 26px var(--mono);color:var(--acc);letter-spacing:-.02em}
+.ev b{display:block}
+.ev small{color:var(--mut);font-size:14px}
+.apps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));margin-top:26px}
+.app{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.app b{display:block}
+.app small{color:var(--mut)}
+.words{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.w{font:600 22px var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.w .r{color:var(--acc);background:var(--soft-acc);border-radius:6px;padding:0 4px}
+.w .s{color:var(--op);display:inline-block;transform:translateY(8px);transition:transform .6s ease;transition-delay:var(--d,0s)}
+.words.in .w .s{transform:none}
+.w.x{border-style:dashed}
+pre{margin:0;background:var(--code);color:var(--code-ink);border-radius:14px;padding:18px 20px;font:14px/1.65 var(--mono);overflow-x:auto}
+.out{color:#7FE3B8}
+.test{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 10px}
+.test i{width:36px;height:36px;border-radius:50%;background:var(--ok);transform:scale(.6);transition:transform .4s ease;transition-delay:var(--d,0s)}
+.test.in i{transform:none}
+.test i.no{background:var(--op)}
+.formula{font:600 18px var(--mono);background:var(--soft-acc);border-radius:10px;padding:10px 14px;display:inline-block;margin:6px 0 12px;overflow-wrap:anywhere}
+footer{padding-block:40px 56px;font:14px var(--mono);color:var(--mut);border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bub,.msg.new,.typing i,.draw .ln-a,.draw .ln-b{animation:none!important}.draw .ln-a,.draw .ln-b{stroke-dashoffset:0;stroke-dasharray:none}.ev,.test i,.w .s,.track i,.dots i,.st{transition:none}}
+</style>
+
+<nav><div class="wrap">
+<b>Chatbot</b>
+<a href="#problem">Problem</a><a href="#ssenari">Ssenari</a><a href="#netice">Nəticələr</a><a href="#novler">Növlər</a><a href="#tarixce">Tarixçə</a><a href="#dil">Azərbaycan dili</a><a href="#model">Modellər</a><a href="#test">Test</a>
+</div></nav>
+
+<main class="wrap">
+
+<section class="hero" id="giris">
+<div class="hero-grid">
+<div>
+<p class="eyebrow">Süni intellekt · chatbot · Layihə IV</p>
+<h1>Müştəri xidmətlərində <em>süni intellekt:</em> chatbotların rolu</h1>
+<p class="lead">Chatbot tətbiq edildikdə cavab müddəti, məmnuniyyət və xərc necə dəyişir? Sualı canlı söhbət ssenarisi və simulyasiya nəticələri ilə cavablayırıq.</p>
+<div class="chips"><span class="chip a">Müasir süni intellekt texnologiyaları</span><span class="chip">UNEC · qrup 536</span><span class="chip">Bakı, 2026</span></div>
+<p class="who"><b>İbişova Ramilə</b> (qrup lideri) · Salmanova Sevil · Ərzumanova Yəmən · Həsənova Pərvin<br>Müəllim: prof. Əmdulla O. Mehrabov</p>
+</div>
+<div class="hb" aria-label="Söhbət nümunəsi">
+<div class="bub u" style="--d:.1s">Sifarişim hələ gəlməyib</div>
+<div class="bub b" style="--d:.5s">Sifarişinizin nömrəsini yazın, statusunu yoxlayım.</div>
+<div class="bub u" style="--d:.9s">Sizin ofis hardadır?</div>
+<div class="bub o" style="--d:1.3s">Operatora yönləndirilirsiniz...</div>
+</div>
+</div>
+</section>
+
+<section id="problem">
+<p class="eyebrow">02 · Problem</p>
+<h2>Müştəri xidməti niyə çətinləşir?</h2>
+<p class="lead">Operatorlar azdır, sorğular çoxdur: növbə uzanır, müştəri narazı qalır. İş saatından kənar sorğular cavabsız qalır, standart suallar təkrarlanır.</p>
+<div class="two">
+<div class="card">
+<p class="tag">TƏDQİQAT SUALI</p>
+<h3>Chatbot bunu necə dəyişir?</h3>
+<p class="small">20 müştəri sorğusu götürək. Chatbotsuz hamısı operatora düşür. Chatbotla sorğuların 60 %-ni (containment) özü həll edir.</p>
+<div class="dots" id="dots" role="img" aria-label="20 sorğu: chatbotla 12-si chatbot tərəfindən, 8-i operator tərəfindən həll olunur"></div>
+<div class="legend"><span>Operator</span><span class="b">Chatbot</span></div>
+<div class="seg" role="group" aria-label="Rejim"><button class="btn" id="q-off" type="button" aria-pressed="false">Chatbot yoxdur</button><button class="btn" id="q-on" type="button" aria-pressed="true">Chatbot var</button></div>
+</div>
+<div class="card">
+<p class="tag">12 AYLIQ SİMULYASİYA ORTALAMASI</p>
+<div class="meter"><div class="row"><span>Cavab müddəti</span><b id="v-t">3,1 dəq</b></div><div class="track"><i id="b-t" style="width:22%"></i></div></div>
+<div class="meter"><div class="row"><span>Müştəri məmnuniyyəti</span><b id="v-s">83,2 %</b></div><div class="track"><i id="b-s" style="width:83.2%"></i></div></div>
+<p class="small" style="margin-top:16px">Rəqəmlər ilk 6 ay (chatbotdan əvvəl) və son 6 ay (sonra) üçün orta qiymətlərdir. Real şirkət məlumatı deyil.</p>
+</div>
+</div>
+</section>
+
+<section id="ssenari">
+<p class="eyebrow">03 · Ssenari · canlı demo</p>
+<h2>Müştərinin üç mesajı</h2>
+<p class="lead">Söhbət özü oynayır: bot hər mesajı NLU-dan, dialoq menecerindən keçirib cavab verir. Cavab tapılmasa, sorğu operatora ötürülür. Sonra özünüz yazın.</p>
+<div class="live">
+<div class="win">
+<header><i></i>Dəstək chatbotu<small>qayda əsaslı</small></header>
+<div class="chat" id="chat" aria-live="polite"></div>
+<div class="try">
+<form id="f" autocomplete="off"><input id="in" type="text" placeholder="Mesaj yazın..." aria-label="Mesaj"><button class="btn send" type="submit" id="send">Göndər</button></form>
+<div class="sugg" id="sugg"></div>
+<div class="sugg"><button class="btn" id="replay" type="button">Ssenarini yenidən oynat</button></div>
+</div>
+</div>
+<div class="pipe" id="pipe" aria-label="Chatbotun iş mərhələləri">
+<div class="st" id="s0"><b>1 · NLU</b><span>niyyət və varlıqların çıxarılması</span></div>
+<div class="arrow">↓</div>
+<div class="st" id="s1"><b>2 · DİALOQ MENECERİ</b><span>qayda seçilir</span></div>
+<div class="arrow">↓</div>
+<div class="st" id="s2"><b>3 · CAVAB</b><span>hazır cavab göndərilir</span></div>
+<div class="st op" id="s3"><b>OPERATOR</b><span>əmin deyilsə, insana ötürmə</span></div>
+</div>
+</div>
+<div class="note"><p><b>Bu demo nə edir?</b> Kod 2-dəki açar söz məntiqini işlədir, üstəlik hərfləri normallaşdırır (ə→e, ş→s) və xal sayır (slayd 8 və 14). «Pulumu geri istəyirəm» yazın: «pul» ödənişə, «geri» qaytarmaya bərabər xal verir və birinci niyyət seçilir. Layihədə tapılan yeganə səhv budur.</p></div>
+</section>
+
+<section id="netice">
+<p class="eyebrow">04 · Simulyasiya nəticələri</p>
+<h2>Chatbotdan sonra cavab müddəti kəskin enir</h2>
+<p class="lead">12 aylıq illüstrativ verilən: chatbot 7-ci ayda tətbiq olunur. Xəttin üstünə gətirin, ayın dəyərini görəcəksiniz.</p>
+<div class="big">
+<div class="stat"><b id="k-t">−74,9 %</b><span>cavab müddəti azaldı</span></div>
+<div class="stat"><b id="k-s">+13,3 f.b.</b><span>məmnuniyyət artdı</span></div>
+<div class="stat"><b id="k-m">23 400 AZN</b><span>aylıq qənaət (60 % containment, illüstrativ)</span></div>
+</div>
+<div class="two">
+<div class="chart" id="c1"><h3>Cavab müddəti, dəqiqə</h3><div class="ro" id="r1">&nbsp;</div></div>
+<div class="chart" id="c2"><h3>Məmnuniyyət, %</h3><div class="ro" id="r2">&nbsp;</div></div>
+</div>
+<p class="small" style="margin-top:12px">Aylar: 1–6 chatbotdan əvvəl (boz xətt), 7–12 sonra (mavi xətt). Məmnuniyyət oxunda 60 %-dən başlayır.</p>
+<h3 style="margin-top:36px">Kod 1: göstəricilərin hesablanması</h3>
+<pre>cavab = [12.4, 11.9, 12.5, 13.2, 11.8, 11.8, 3.6, 3.3, 2.8, 3.2, 2.8, 2.8]
+memnun = [71.4, 68.1, 68.4, 70.2, 69.5, 71.5, 77.3, 79.1, 83.6, 84.4, 86.9, 87.9]
+orta = lambda x: sum(x) / len(x)
+evvel, sonra = orta(cavab[:6]), orta(cavab[6:])
+print(f"Cavab müddəti (dəq): {evvel:.1f} -&gt; {sonra:.1f}")
+print(f"Məmnuniyyət (%): {orta(memnun[:6]):.1f} -&gt; {orta(memnun[6:]):.1f}")
+print(f"Azalma (%): {(evvel - sonra) / evvel * 100:.1f}")
+<span class="out">Cavab müddəti (dəq): 12.3 -&gt; 3.1
+Məmnuniyyət (%): 69.9 -&gt; 83.2
+Azalma (%): 74.9</span></pre>
+</section>
+
+<section id="novler">
+<p class="eyebrow">05 · Növlər və arxitektura</p>
+<h2>Üç növ chatbot</h2>
+<p class="lead">Sadədən təbiiyə getdikcə xərc də artır. Nöqtələr ekspert qiymətləndirməsidir, ölçülmüş nəticə deyil.</p>
+<div class="grid">
+<div class="card"><p class="tag">1 · QAYDA ƏSASLI</p><h3>Sadə, ucuz, idarəolunan</h3><div class="meterdots" aria-label="Xərc: aşağı"><i class="f"></i><i></i><i></i></div><p class="small">Açar söz tapır, hazır cavab verir. Zəif cəhəti: «pulumu geri istəyirəm» kimi fərqli ifadələri anlamır.</p></div>
+<div class="card"><p class="tag">2 · ML ƏSASLI</p><h3>Niyyəti öyrənir, çevikdir</h3><div class="meterdots" aria-label="Xərc: orta"><i class="f"></i><i class="f"></i><i></i></div><p class="small">TF-IDF və Naive Bayes ilə mesajın niyyətini təxmin edir.</p></div>
+<div class="card"><p class="tag">3 · LLM ƏSASLI</p><h3>Təbii dialoq, bahalıdır</h3><div class="meterdots" aria-label="Xərc: yüksək"><i class="f"></i><i class="f"></i><i class="f"></i></div><p class="small">Böyük dil modeli sərbəst dialoq aparır. RAG ilə təsdiqlənmiş biliklərə bağlanır.</p></div>
+</div>
+<div class="note" style="border-left-color:var(--acc)"><p><b>Hibrid model.</b> Müasir sistemdə chatbot operatoru əvəz etmir, onunla birgə işləyir: əmin olmayanda sorğunu insana ötürür.</p></div>
+
+<h3 style="margin-top:44px">Chatbotlar harada işləyir?</h3>
+<div class="apps">
+<div class="app"><b>Bank</b><small>balans, kart, kredit</small></div>
+<div class="app"><b>Telekom</b><small>tarif, balans, nasazlıq</small></div>
+<div class="app"><b>E-ticarət</b><small>sifariş, qaytarma, ödəniş</small></div>
+<div class="app"><b>Aviasiya</b><small>reys, bilet, bagaj</small></div>
+<div class="app"><b>Səhiyyə</b><small>randevu, məlumat</small></div>
+<div class="app"><b>Dövlət</b><small>sənəd, ərizə</small></div>
+</div>
+<div class="chips"><span class="chip a">7/24 fasiləsiz</span><span class="chip">Eyni standart cavab</span><span class="chip">Yüzlərlə müştəri eyni anda</span></div>
+</section>
+
+<section id="tarixce">
+<p class="eyebrow">06 · Tarixçə</p>
+<h2>Chatbotların inkişaf yolu</h2>
+<p class="lead">1966-cı ildə sadə şablonlarla başladı. 2017-də Transformer onları təbii dialoqa yaxınlaşdırdı və böyük dil modellərinə yol açdı.</p>
+<div class="tl" id="tl">
+<div class="ev"><div class="y">1966</div><b>ELIZA</b><small>açar söz, şablon</small></div>
+<div class="ev"><div class="y">1995</div><b>ALICE</b><small>nümunə əsaslı</small></div>
+<div class="ev"><div class="y">2011</div><b>Siri</b><small>səs köməkçisi</small></div>
+<div class="ev"><div class="y">2014</div><b>Alexa</b><small>ağıllı dinamik</small></div>
+<div class="ev"><div class="y">2017</div><b>Transformer</b><small>dərin öyrənmə</small></div>
+<div class="ev"><div class="y">2022</div><b>ChatGPT</b><small>generativ Sİ</small></div>
+</div>
+</section>
+
+<section id="dil">
+<p class="eyebrow">07 · Azərbaycan dili</p>
+<h2>Bir kök, çoxlu forma</h2>
+<p class="lead">Dilimiz şəkilçilidir, ona görə eyni niyyət müxtəlif formada gəlir. Həll: sözün kökünü axtarmaq. Müştərilər tez-tez ə, ı, ö, ü hərflərini də yazmır, ona görə hərfləri normallaşdırırıq.</p>
+<div class="words" id="words">
+<div class="w"><span class="r">sifariş</span></div>
+<div class="w"><span class="r">sifariş</span><span class="s" style="--d:.2s">im</span></div>
+<div class="w"><span class="r">sifariş</span><span class="s" style="--d:.4s">im</span><span class="s" style="--d:.6s">i</span></div>
+<div class="w x">sifarisim → <span class="r">sifaris</span></div>
+<div class="w x">odenis → <span class="r">odenis</span></div>
+</div>
+<div class="grid">
+<div class="card"><p class="tag o">ÇƏTİNLİK 1</p><h3>Şəkilçili dil</h3><p class="small">Bir kök, çoxlu forma: sifariş, sifarişim, sifarişimi eyni niyyətdir.</p></div>
+<div class="card"><p class="tag o">ÇƏTİNLİK 2</p><h3>Hərf səhvləri</h3><p class="small">sifarisim, odenis kimi yazılışlar.</p></div>
+<div class="card"><p class="tag o">ÇƏTİNLİK 3</p><h3>Az verilən</h3><p class="small">Etiketli korpus azdır, açıq verilənlər məhduddur.</p></div>
+</div>
+</section>
+
+<section id="model">
+<p class="eyebrow">08 · Alətlər və modellər</p>
+<h2>Google Colab-da Python ilə</h2>
+<p class="lead">Hesablamalar Python 3 ilə aparılıb, GPU lazım olmayıb. Əsas kitabxanalar: NumPy, Pandas, Matplotlib və scikit-learn.</p>
+<div class="chips" style="margin-bottom:22px"><span class="chip a">Python 3</span><span class="chip">NumPy</span><span class="chip">Pandas</span><span class="chip">Matplotlib</span><span class="chip">scikit-learn</span><span class="chip">Google Colab</span><span class="chip">NLP</span><span class="chip">TF-IDF</span><span class="chip">Naive Bayes</span><span class="chip">LLM + RAG</span></div>
+<pre>pip install numpy pandas matplotlib scikit-learn</pre>
+<div class="grid">
+<div class="card"><p class="tag">TF-IDF + NAIVE BAYES</p><p class="small">TF-IDF sözləri ədədə çevirir, Naive Bayes niyyəti təxmin edir.</p><div class="formula">w = tf × log(N / df)</div><br><div class="formula">P(c|x) = P(x|c) · P(c) / P(x)</div></div>
+<div class="card"><p class="tag">RAG: LLM + BİLİKLƏR BAZASI</p><h3>Təsdiqlənmiş sənədlərə əsaslanır</h3><p class="small">RAG böyük dil modelini şirkətin biliklər bazası ilə birləşdirir. Cavab yalnız təsdiqlənmiş sənədlərə əsaslanır, uydurma riski azalır.</p></div>
+</div>
+<h3 style="margin-top:36px">Kod 2: qayda əsaslı chatbot</h3>
+<pre>cavablar = {"salam": "Salam! Sizə necə kömək edə bilərəm?",
+            "sifariş": "Sifarişinizin nömrəsini yazın, statusunu yoxlayım.",
+            "ödəniş": "Ödənişlər kart və ya nağd qəbul olunur.",
+            "qaytar": "Məhsulu 14 gün ərzində qaytara bilərsiniz."}
+for sual in ["Salam", "Sifarişim hələ gəlməyib", "Sizin ofis hardadır?"]:
+    t = [c for s, c in cavablar.items() if s in sual.lower()]
+    print(sual, "-&gt;", t[0] if t else "Operatora yönləndirilirsiniz...")
+<span class="out">Salam -&gt; Salam! Sizə necə kömək edə bilərəm?
+Sifarişim hələ gəlməyib -&gt; Sifarişinizin nömrəsini yazın, statusunu yoxlayım.
+Sizin ofis hardadır? -&gt; Operatora yönləndirilirsiniz...</span></pre>
+</section>
+
+<section id="test">
+<p class="eyebrow">09 · Test və yekun</p>
+<h2>Niyyətin təyini: 90 % dəqiqlik</h2>
+<p class="lead">10 test mesajından 9-u düzgün təyin olundu.</p>
+<div class="test" id="test" role="img" aria-label="10 mesajdan 9-u düzgün, 1-i səhv">
+<i style="--d:0s"></i><i style="--d:.1s"></i><i style="--d:.2s"></i><i style="--d:.3s"></i><i style="--d:.4s"></i><i style="--d:.5s"></i><i style="--d:.6s"></i><i style="--d:.7s"></i><i style="--d:.8s"></i><i class="no" style="--d:.9s"></i>
+</div>
+<div class="legend"><span class="b" style="--x:0">Düzgün: 9 / 10</span><span>Yeganə səhv: 1 / 10</span></div>
+<div class="note"><p><b>Yeganə səhv: «Pulumu geri istəyirəm».</b> «pul» ödənişə, «geri» qaytarmaya aid edildi. Xallar bərabər idi, birinci niyyət seçildi. Proqram sözün mənasını deyil, yalnız sözün özünü axtarır. Real sistem üçün yüzlərlə mesajla yoxlama və TF-IDF + Naive Bayes tövsiyə olunur.</p></div>
+<h3 style="margin-top:44px">Nəticə</h3>
+<div class="big">
+<div class="stat"><b>−75 %</b><span>orta cavab müddəti</span></div>
+<div class="stat"><b>+13 f.b.</b><span>müştəri məmnuniyyəti</span></div>
+<div class="stat"><b>90 %</b><span>niyyət təyinində dəqiqlik</span></div>
+</div>
+<p class="lead" style="margin-top:24px">Chatbot operatoru əvəz etmir, onun yükünü azaldır. Gələcək istiqamətlər: LLM + biliklər bazası, emosiya təhlili, təhlükəsizlik, çoxdilli dəstək.</p>
+<div class="note" style="border-left-color:var(--acc)"><p>Bütün rəqəmlər illüstrativdir: real şirkət məlumatı deyil, simulyasiya verilənləridir.</p></div>
+</section>
+
+<footer>Layihə IV · UNEC · qrup 536 · Diqqətinizə görə təşəkkür edirik! Suallarınız?</footer>
+</main>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fmt(n,d){return n.toFixed(d).replace('.',',')}
+
+/* data (kod 1) */
+var cavab=[12.4,11.9,12.5,13.2,11.8,11.8,3.6,3.3,2.8,3.2,2.8,2.8];
+var memnun=[71.4,68.1,68.4,70.2,69.5,71.5,77.3,79.1,83.6,84.4,86.9,87.9];
+function avg(a){return a.reduce(function(x,y){return x+y},0)/a.length}
+var tE=avg(cavab.slice(0,6)),tS=avg(cavab.slice(6)),sE=avg(memnun.slice(0,6)),sS=avg(memnun.slice(6));
+$('k-t').textContent='−'+fmt((tE-tS)/tE*100,1)+' %';
+$('k-s').textContent='+'+fmt(sS-sE,1)+' f.b.';
+
+/* queue sim */
+var dots=$('dots'),qOn=true;
+for(var i=0;i<20;i++){var d=document.createElement('i');d.style.setProperty('--d',(i*0.04)+'s');dots.appendChild(d)}
+function setQ(on){qOn=on;
+ $('q-on').setAttribute('aria-pressed',String(on));$('q-off').setAttribute('aria-pressed',String(!on));
+ Array.prototype.forEach.call(dots.children,function(d,i){d.className=(on&&i<12)?'bot':''});
+ $('v-t').textContent=on?fmt(tS,1)+' dəq':fmt(tE,1)+' dəq';
+ $('v-s').textContent=on?fmt(sS,1)+' %':fmt(sE,1)+' %';
+ $('b-t').style.width=((on?tS:tE)/14*100)+'%';
+ $('b-s').style.width=(on?sS:sE)+'%';
+}
+$('q-on').addEventListener('click',function(){setQ(true)});
+$('q-off').addEventListener('click',function(){setQ(false)});
+setQ(true);
+
+/* chat */
+var INTENTS=[
+{id:'salam',kw:['salam'],r:'Salam! Sizə necə kömək edə bilərəm?'},
+{id:'sifariş',kw:['sifaris'],r:'Sifarişinizin nömrəsini yazın, statusunu yoxlayım.'},
+{id:'ödəniş',kw:['odenis','pul'],r:'Ödənişlər kart və ya nağd qəbul olunur.'},
+{id:'qaytarma',kw:['qaytar','geri'],r:'Məhsulu 14 gün ərzində qaytara bilərsiniz.'}];
+var SCRIPT=['Salam','Sifarişim hələ gəlməyib','Sizin ofis hardadır?'];
+var SUGG=['Pulumu geri istəyirəm','sifarisim gelmeyib','Ödənişi necə edim?'];
+function fold(s){return s.toLowerCase().replace(/̇/g,'').replace(/ə/g,'e').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g')}
+function classify(t){var f=fold(t),best=null,top=0,ties=0;
+ INTENTS.forEach(function(it){var s=0;it.kw.forEach(function(k){if(f.indexOf(k)>-1)s++});
+  if(s>top){top=s;best=it;ties=1}else if(s===top&&s>0){ties++}});
+ return {best:best,score:top,tie:ties>1}}
+var chat=$('chat'),token=0,busy=false;
+var st=[0,1,2,3].map(function(i){return $('s'+i)});
+var stDef=['niyyət və varlıqların çıxarılması','qayda seçilir','hazır cavab göndərilir','əmin deyilsə, insana ötürmə'];
+function stage(i,on,txt){st[i].classList.toggle('on',on);st[i].querySelector('span').textContent=txt||stDef[i]}
+function resetPipe(){for(var i=0;i<4;i++)stage(i,false)}
+function add(cls,txt,animate){var d=document.createElement('div');d.className=cls+(animate?' new':'');d.textContent=txt;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+function typing(){var d=document.createElement('div');d.className='typing';d.innerHTML='<i></i><i></i><i></i>';chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+function wait(ms,fast){return fast?Promise.resolve():new Promise(function(r){setTimeout(r,ms)})}
+function setBusy(b){busy=b;$('send').disabled=b;$('in').disabled=b;Array.prototype.forEach.call(document.querySelectorAll('#sugg .btn'),function(x){x.disabled=b})}
+async function ask(text,fast){
+ var my=token;
+ add('msg u',text,!fast);
+ var c=classify(text);
+ resetPipe();
+ stage(0,true,c.best?'niyyət: '+c.best.id+' (xal '+c.score+')':'niyyət tapılmadı');
+ await wait(750,fast); if(my!==token)return;
+ stage(1,true,c.best?(c.tie?'xallar bərabərdir, birinci niyyət seçildi':'qayda tapıldı'):'qayda tapılmadı → fallback');
+ await wait(750,fast); if(my!==token)return;
+ var t=fast?null:typing();
+ await wait(700,fast); if(my!==token){if(t&&t.parentNode)t.remove();return}
+ if(t)t.remove();
+ if(c.best){stage(2,true,'cavab göndərildi');add('msg b',c.best.r,!fast)}
+ else{stage(3,true,'operatora ötürüldü');add('msg b','Operatora yönləndirilirsiniz...',!fast);await wait(600,fast);if(my!==token)return;add('sys','Söhbət insan operatora ötürüldü',!fast)}
+}
+async function play(fast){
+ token++;var my=token;chat.innerHTML='';resetPipe();setBusy(true);
+ for(var i=0;i<SCRIPT.length;i++){await ask(SCRIPT[i],fast);if(my!==token)return;await wait(900,fast);if(my!==token)return}
+ setBusy(false);
+}
+$('f').addEventListener('submit',async function(e){e.preventDefault();var v=$('in').value.trim();if(!v||busy)return;$('in').value='';setBusy(true);await ask(v,false);setBusy(false);$('in').focus()});
+SUGG.forEach(function(s){var b=document.createElement('button');b.type='button';b.className='btn';b.textContent=s;b.addEventListener('click',async function(){if(busy)return;setBusy(true);await ask(s,false);setBusy(false)});$('sugg').appendChild(b)});
+$('replay').addEventListener('click',function(){play(reduce)});
+play(true); /* resting state: finished conversation */
+
+/* charts */
+function chart(host,data,o){
+ var W=560,H=260,L=46,R=18,T=16,B=36,pw=W-L-R,ph=H-T-B;
+ var x=function(i){return L+pw*i/11},y=function(v){return T+ph*(1-(v-o.min)/(o.max-o.min))};
+ var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+o.label+'">';
+ o.ticks.forEach(function(t){s+='<line class="ax" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(t)+'" y2="'+y(t)+'"/><text class="tx" x="'+(L-8)+'" y="'+(y(t)+4)+'" text-anchor="end">'+t+'</text>'});
+ for(var i=0;i<12;i++)s+='<text class="tx" x="'+x(i)+'" y="'+(H-12)+'" text-anchor="middle">'+(i+1)+'</text>';
+ var mx=(x(5)+x(6))/2;
+ s+='<line x1="'+mx+'" x2="'+mx+'" y1="'+T+'" y2="'+(T+ph)+'" stroke="var(--op)" stroke-width="1.5" stroke-dasharray="4 4"/><text class="tx" x="'+(mx+6)+'" y="'+(T+12)+'" style="fill:var(--op)">chatbot (7-ci ay)</text>';
+ function path(a,b){var p='';for(var i=a;i<=b;i++)p+=(i===a?'M':'L')+x(i).toFixed(1)+' '+y(data[i]).toFixed(1);return p}
+ s+='<path class="ln-b" pathLength="1" d="'+path(0,5)+'"/><path class="ln-a" pathLength="1" d="'+path(5,11)+'"/>';
+ data.forEach(function(v,i){s+='<circle class="pt'+(i<6?' b':'')+'" cx="'+x(i)+'" cy="'+y(v)+'" r="'+(i===11?5.5:4)+'"'+(i===11?'':' style="fill:var(--surface)"')+'/>'});
+ s+='<text class="tx" x="'+(x(11)-4)+'" y="'+(y(data[11])-12)+'" text-anchor="end" style="fill:var(--ink);font-weight:700">'+fmt(data[11],1)+'</text>';
+ data.forEach(function(v,i){s+='<rect class="hit" data-i="'+i+'" x="'+(x(i)-pw/22)+'" y="'+T+'" width="'+(pw/11)+'" height="'+ph+'"/>'});
+ s+='</svg>';
+ host.insertAdjacentHTML('beforeend',s);
+ var ro=$(o.ro);
+ host.addEventListener('mouseover',function(e){var i=e.target.getAttribute&&e.target.getAttribute('data-i');if(i!==null&&i!==undefined)ro.textContent=(+i+1)+'-ci ay: '+fmt(data[i],1)+o.unit+(i<6?' (chatbotdan əvvəl)':' (chatbotdan sonra)')});
+ host.addEventListener('mouseleave',function(){ro.innerHTML='&nbsp;'});
+}
+chart($('c1'),cavab,{min:0,max:14,ticks:[0,4,8,12],label:'Aylıq orta cavab müddəti: 1–6-cı ay təxminən 12 dəqiqə, 7–12-ci ay təxminən 3 dəqiqə',ro:'r1',unit:' dəq'});
+chart($('c2'),memnun,{min:60,max:90,ticks:[60,70,80,90],label:'Aylıq məmnuniyyət: 1–6-cı ay təxminən 70 faiz, 7–12-ci ay 77-dən 88 faizə qədər',ro:'r2',unit:' %'});
+
+/* reveal on view */
+function onView(el,fn,th){if(!('IntersectionObserver' in window)||reduce){return}
+ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){fn(e.target);io.disconnect()}})},{threshold:th||.3});io.observe(el)}
+onView($('c1'),function(){$('c1').classList.add('draw');$('c2').classList.add('draw')},.25);
+onView($('tl'),function(){Array.prototype.forEach.call($('tl').children,function(e,i){e.style.setProperty('--d',(i*0.1)+'s');e.classList.add('in')})},.2);
+onView($('words'),function(e){e.classList.add('in')},.4);
+onView($('test'),function(e){e.classList.add('in')},.5);
+onView($('ssenari'),function(){play(false)},.5);
+if(reduce){$('tl').querySelectorAll('.ev').forEach(function(e){e.classList.add('in')});$('words').classList.add('in');$('test').classList.add('in')}
+else{ /* resting state of reveal items is slightly offset until seen; make sure items already on screen settle */ }
+})();
+</script>
+
+</body></html>
